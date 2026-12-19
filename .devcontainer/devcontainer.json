@@ -1,0 +1,95 @@
+{
+  "name": "${localWorkspaceFolderBasename}",
+
+  // To use a pre-built image instead, replace the "build" block with:
+  //   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+
+  // These runArgs connect the container to the host-managed firewall.
+  // Do not remove them — without them the container gets unrestricted
+  // internet access and the DNS filter cannot route to the right project.
+  // The workspace label carries the host path; the DNS filter reads
+  // .devcontainer/.sandbox-project from it to find the per-project slug.
+  "runArgs": [
+    "--network=devcontainer-restricted",
+    "--dns=172.30.0.1",
+    "--label=devcontainer-sandbox.workspace=${localWorkspaceFolder}",
+    "--env-file=${localWorkspaceFolder}/.devcontainer/.sandbox-env"
+  ],
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "anthropic.claude-code"
+        // Add project-specific extensions here.
+      ],
+      // Prevent VS Code from auto-forwarding infrastructure ports (WDA, Appium,
+      // emulator-control).  Auto-forwarding grabs 127.0.0.1:<port> on the host,
+      // blocking the SSH tunnels that forward these ports into the Colima VM.
+      "portsAttributes": {
+        "4723": { "onAutoForward": "ignore" },
+        "7734": { "onAutoForward": "ignore" },
+        "8100-8119": { "onAutoForward": "ignore" },
+        "9100": { "onAutoForward": "ignore" }
+      },
+      "settings": {
+        // Prevent the Python extension from auto-activating the host's .venv
+        // inside container terminals.  The host venv may be built for a
+        // different platform and will fail to run inside the container.
+        "python.terminal.activateEnvironment": false
+      }
+    }
+  },
+
+  "remoteUser": "node",
+
+  "mounts": [
+    "source=devcontainer-bashhistory-${devcontainerId},target=/commandhistory,type=volume",
+    "source=devcontainer-claude-${devcontainerId},target=/home/node/.claude,type=volume",
+    // Mounts the container-side git worktree setup script via the symlink in
+    // .devcontainer/.  No-op when workspace is the main checkout.
+    "source=${localWorkspaceFolder}/.devcontainer/setup_git_worktree_in_container.py,target=/workspace/.devcontainer/setup_git_worktree_in_container.py,type=bind,consistency=delegated",
+    // Mounts the main repository's .git directory for git worktree support.
+    // setup_git_worktree_on_host.py (initializeCommand) creates .git-main as a
+    // symlink to the main .git; Docker follows the symlink.  No-op when the
+    // workspace is the main checkout rather than a linked worktree.
+    "source=${localWorkspaceFolder}/.git-main,target=/workspace-gitrepo,type=bind,consistency=delegated",
+    // Shadow the host's .venv with an empty container-local volume so the host
+    // Python venv (which may be built for a different OS/CPU) is never visible
+    // or accidentally activated inside the container.
+    "source=devcontainer-venv-${devcontainerId},target=/workspace/.venv,type=volume",
+    // Per-host agent profile registry — read-only inside the container.
+    // initializeCommand below touches the file if missing so the bind never
+    // fails; planq profiles list / planq profiles switch read it from here.
+    "source=${localEnv:HOME}/.local/devcontainer-sandbox/profiles.json,target=/home/node/.local/devcontainer-sandbox/profiles.json,type=bind,readonly",
+    // Per-host CCS credentials directory — read-only inside the container.
+    // initializeCommand below creates the dir if missing.  CCS reads
+    // ~/.ccs/<profile>.settings.json at session start.
+    "source=${localEnv:HOME}/.ccs,target=/home/node/.ccs,type=bind,readonly"
+  ],
+
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/node/.claude",
+    // Hook logs go inside .claude/ so they are gitignored and don't litter the workspace root
+    "CLAUDE_HOOKS_LOG_DIR": ".claude/logs",
+    "DEVCONTAINER_WORKSPACE": "${localWorkspaceFolder}",
+    // Planq daemon — identifies this container to the observability server
+    "SOURCE_REPO": "ghosts-toaster",
+    "WORKSPACE_HOST_PATH": "${localWorkspaceFolder}"
+  },
+
+  // Runs on the host before the container is created.  Ensures the host
+  // paths for the profile registry and CCS credentials exist (so the bind
+  // mounts above don't fail on fresh hosts), then converts git worktree
+  // paths to relative and creates the .git-main symlink used by the mount above.
+  "initializeCommand": "mkdir -p ~/.ccs ~/.local/devcontainer-sandbox && touch ~/.local/devcontainer-sandbox/profiles.json && python3 .devcontainer/setup_git_worktree_on_host.py",
+
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
+  "workspaceFolder": "/workspace",
+
+  "postStartCommand": "python3 /workspace/.devcontainer/setup_git_worktree_in_container.py && bash .claude/planq-setup.sh && bash .claude/planq-daemon.sh --start && echo 'Devcontainer started. Firewall managed at host level.'",
+  "waitFor": "postStartCommand"
+}

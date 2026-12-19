@@ -1,0 +1,48 @@
+# Allowed domains for this project's Claude Code sandbox.
+# This file is NOT committed to git -- edit freely to add/remove domains.
+# One domain per line; subdomains are automatically included.
+# Lines starting with # are comments.
+# Re-run: sudo .devcontainer/manage-devcontainer.sh install firewall  (to apply changes)
+
+# Anthropic / Claude
+api.anthropic.com
+claude.ai
+platform.claude.com
+statsig.anthropic.com
+statsig.com
+sentry.io
+
+# Z.AI / GLM-5.1 (alternative model via CCS)
+api.z.ai
+open.bigmodel.cn
+
+# OpenRouter (multi-model routing)
+openrouter.ai
+
+# Node.js / npm
+nodejs.org
+registry.npmjs.org
+
+# Python / PyPI
+pypi.python.org
+pypi.org
+files.pythonhosted.org
+bootstrap.pypa.io
+
+# VSCode extensions
+marketplace.visualstudio.com
+vscode.blob.core.windows.net
+update.code.visualstudio.com
+
+# Google
+dl.google.com
+github.com
+objects.githubusercontent.com
+
+# Debian
+deb.debian.org
+
+# Ghost
+ghost.org
+docs.ghost.org
+

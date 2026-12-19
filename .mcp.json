@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "/home/node/.local/bin/playwright-mcp",
+      "args": ["--browser", "chromium", "--executable-path", "/usr/bin/chromium", "--no-sandbox"]
+    }
+  }
+}

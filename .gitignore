@@ -25,3 +25,6 @@ Thumbs.db
 *.swo
 
 tmp
+.git-main
+.git-target
+.claude/
