@@ -1,6 +1,8 @@
 #!/bin/bash
 # Generate the static version of every Ghost site, then commit and push the changes.
 #
+# If a site fails, its changes are not committed, the other sites are still generated, and the exit status is 1.
+#
 # Usage: ./scripts/generate-static-sites.sh [options]
 #
 # Options:
@@ -65,7 +67,11 @@ generate_static_site() {
     echo "Running gssg"
     GHOST_DOMAIN=${GHOST_PREFIX}${GHOST_PREFIX:+.}$SITE_DOMAIN
     GHOST_CONTAINER="ghost_${site_name}"
-    docker exec -u "${STATIC_USER:=appuser}" static-generator gssg --domain "https://$GHOST_DOMAIN" --productionDomain "https://$SITE_DOMAIN" --fetchDomain "http://${GHOST_CONTAINER}:2368" --dest "$sg_output_dir" --avoid-https --use-wpull
+    docker exec -u "${STATIC_USER:=appuser}" static-generator gssg --domain "https://$GHOST_DOMAIN" --productionDomain "https://$SITE_DOMAIN" --fetchDomain "http://${GHOST_CONTAINER}:2368" --dest "$sg_output_dir" --avoid-https --use-wpull || {
+        echo "Error: generating the static site for $site_domain failed; not committing it" >&2
+        failed_sites="$failed_sites $site_domain"
+        return
+    }
     
     echo "Static site for $site_domain generated in $local_output_dir"
     if [ -n "$ENABLE_POST_PATCH_DOMAINS" ]; then
@@ -75,22 +81,29 @@ generate_static_site() {
     # Update Git repository for the static site
     if [ -d "$local_output_dir" ]; then
         echo "Using static-generator container to update Git repository for $site_domain..."
-        docker exec -t -u "${STATIC_USER:=appuser}" static-generator /scripts/update-git-repository.sh "$site_domain"
+        docker exec -t -u "${STATIC_USER:=appuser}" static-generator /scripts/update-git-repository.sh "$site_domain" || failed_sites="$failed_sites $site_domain"
         echo done
     fi
 }
+
+failed_sites=""
 
 # Process all site directories
 if [ -d "$SITES_DIR" ]; then
     echo "Processing sites in $SITES_DIR..."
     
     # Find all site.env files in subdirectories of SITES_DIR
-    find "$SITES_DIR" -type f -name "site.env" | while read env_file; do
+    while read -r env_file; do
         site_dir=$(dirname "$env_file")
         generate_static_site "$site_dir"
-    done
+    done < <(find "$SITES_DIR" -type f -name "site.env")
 else
     echo "Error: Sites directory $SITES_DIR not found!"
+    exit 1
+fi
+
+if [ -n "$failed_sites" ]; then
+    echo "Error: static site generation failed for:$failed_sites" >&2
     exit 1
 fi
 
