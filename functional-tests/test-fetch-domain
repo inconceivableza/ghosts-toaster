@@ -145,6 +145,60 @@ else
     fail=$((fail + 1))
 fi
 
+# ── Test 6: pages are in the directories their canonical URLs name ─────────────
+echo ""
+echo "--- Test 6: the home page has not been replaced by another page ---"
+if docker exec static-generator /scripts/check-canonical-urls.py "$site_domain" "$output_dir"; then
+    echo "PASS: the home page is the home page (see any warnings above for other pages)"
+    pass=$((pass + 1))
+else
+    echo "FAIL: the home page is wrong"
+    fail=$((fail + 1))
+fi
+
+# ── Test 7: files end where they should ───────────────────────────────────────
+echo ""
+echo "--- Test 7: XML is well-formed and nothing follows </html> ---"
+if docker exec static-generator python3 -c '
+import pathlib, sys, xml.etree.ElementTree as ET
+bad = 0
+root = pathlib.Path(sys.argv[1])
+for path in sorted(p for p in root.rglob("*") if p.is_file() and p.suffix in (".xml", ".xsl", ".html")):
+    content = path.read_bytes()
+    problem = None
+    if path.suffix != ".html" or content.lstrip().startswith(b"<?xml"):
+        try:
+            ET.fromstring(content)
+        except ET.ParseError as error:
+            problem = error
+    elif b"</html>" in content and content.split(b"</html>", 1)[1].strip():
+        problem = "content after </html>"
+    if problem:
+        bad += 1
+        print(f"  {path.relative_to(root)}: {problem}")
+sys.exit(bool(bad))
+' "$output_dir"; then
+    echo "PASS: all files end cleanly"
+    pass=$((pass + 1))
+else
+    echo "FAIL: damaged files found"
+    fail=$((fail + 1))
+fi
+
+# ── Test 8: robots.txt is complete ────────────────────────────────────────────
+echo ""
+echo "--- Test 8: robots.txt has as many lines as Ghost's ---"
+ghost_robots_lines=$(set +o pipefail; docker exec static-generator wget -q -O - \
+    --header="X-Forwarded-Proto: https" --header="Host: ${ghost_domain}" "$fetch_url/robots.txt" 2>/dev/null | grep -c '' || true)
+static_robots_lines=$(set +o pipefail; docker exec static-generator cat "$output_dir/robots.txt" 2>/dev/null | grep -c '' || true)
+if [ "$ghost_robots_lines" -gt 0 ] && [ "$ghost_robots_lines" -eq "$static_robots_lines" ]; then
+    echo "PASS: both have $static_robots_lines line(s)"
+    pass=$((pass + 1))
+else
+    echo "FAIL: Ghost's has $ghost_robots_lines line(s), the static site's has $static_robots_lines"
+    fail=$((fail + 1))
+fi
+
 # ── Cleanup ────────────────────────────────────────────────────────────────────
 docker exec -u "$static_user" static-generator rm -rf "$output_dir" 2>/dev/null || true
 

@@ -21,6 +21,12 @@ echo "Updating Git repository for $SITE_DOMAIN..."
 # Change to the static site directory
 cd "$SITE_DIR" || exit 1
 
+# Don't publish a site whose home page has been replaced by another page
+if ! "$(dirname "$0")/check-canonical-urls.py" "$SITE_DOMAIN" "$SITE_DIR"; then
+    echo "Error: not committing or pushing $SITE_DOMAIN, because its home page is wrong" >&2
+    exit 1
+fi
+
 function check_setup_git_ssh() {
     ssh_key_file=~/.ssh/id_ed25519-$GIT_REPO_PREFIX$SITE_DOMAIN
     [[ -f $ssh_key_file.pub ]] || {

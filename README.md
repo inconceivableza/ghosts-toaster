@@ -196,7 +196,9 @@ The `functional-tests/` directory contains end-to-end tests that run against the
 
 Tests that the static generator can fetch a Ghost site via its internal Docker container URL
 (bypassing Caddy and SSL), and that the generated output contains only production domain
-references — verifying the `--fetchDomain` feature of `gssg`.
+references — verifying the `--fetchDomain` feature of `gssg`. It also checks that the home page
+has not been replaced by another page, that XML and HTML files end cleanly, and that `robots.txt`
+is complete.
 
 ```bash
 # Basic usage — derives ghost domain and fetch URL from .env conventions
@@ -233,6 +235,10 @@ Check the webhook receiver and static generator logs:
 docker compose logs webhook-receiver
 docker compose logs static-generator
 ```
+
+Changes are not committed or pushed if `scripts/check-canonical-urls.py` finds that the home page's
+canonical URL is not the site's own address, as this means another page was saved over it. Other
+pages that don't match only give a warning.
 
 Verify the webhook is properly configured in Ghost admin panel (Settings > Integrations).
 
