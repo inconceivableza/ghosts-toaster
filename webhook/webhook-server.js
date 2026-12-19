@@ -34,7 +34,8 @@ app.get('/health', (req, res) => {
 });
 
 // Function to generate static site
-function generateStaticSite(siteName, siteDomain) {
+// staticDomain is where the static site is published, which is usually the same as siteDomain
+function generateStaticSite(siteName, siteDomain, staticDomain) {
   return new Promise((resolve, reject) => {
     if (runningGenerations.has(siteName)) {
       console.log(`Static site generation already running for ${siteName}, will skip this request`);
@@ -62,7 +63,7 @@ function generateStaticSite(siteName, siteDomain) {
     const ghostDomain = `${ghostPrefix}${ghostPrefix ? '.' : ''}${siteDomain}`
     
     const containerName = `ghost_${siteName}`;
-    const command = `docker exec -u ${staticUser} static-generator gssg --domain https://${ghostDomain} --productionDomain https://${siteDomain} --fetchDomain http://${containerName}:2368 --dest ${outputDir} --avoid-https --use-wpull`;
+    const command = `docker exec -u ${staticUser} static-generator gssg --domain https://${ghostDomain} --productionDomain https://${staticDomain} --fetchDomain http://${containerName}:2368 --dest ${outputDir} --avoid-https --use-wpull`;
     
     console.log(`Executing command: ${command}`);
     
@@ -112,7 +113,7 @@ function generateStaticSite(siteName, siteDomain) {
             console.log(`Found pending generation request for ${siteName}, triggering now`);
             pendingGenerations.delete(siteName);
             // Start a new generation
-            generateStaticSite(siteName, siteDomain).catch(err => {
+            generateStaticSite(siteName, siteDomain, staticDomain).catch(err => {
               console.error(`Error in follow-up generation for ${siteName}:`, err);
             });
           }
@@ -154,6 +155,7 @@ app.post('/webhook/:siteName', (req, res) => {
   
   // Find the domain from site.env file
   let siteDomain = '';
+  let staticDomain = '';
   try {
     // Attempt to find the site directory by searching for site.env files
     const allSites = fs.readdirSync('/sites');
@@ -167,6 +169,8 @@ app.post('/webhook/:siteName', (req, res) => {
             const domainMatch = envContent.match(/SITE_DOMAIN=(.+)/);
             if (domainMatch) {
               siteDomain = domainMatch[1];
+              const staticDomainMatch = envContent.match(/^STATIC_DOMAIN=["']?([^"'\s#]+)/m);
+              staticDomain = staticDomainMatch ? staticDomainMatch[1] : siteDomain;
               break;
             }
           }
@@ -199,7 +203,7 @@ app.post('/webhook/:siteName', (req, res) => {
   }
   
   // Start generating the static site
-  generateStaticSite(siteName, siteDomain)
+  generateStaticSite(siteName, siteDomain, staticDomain)
     .then(() => {
       console.log(`Completed static site generation process for ${siteName}`);
     })

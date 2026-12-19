@@ -130,6 +130,10 @@ Where ghosts-toaster serves your sites will depend on your settings for
 * By default, the plain domain name at `https://${SITE_DOMAIN}/` will serve
   the Ghost management interface under `/ghost/` but otherwise serve the static site.
 
+The static site's canonical URLs, sitemaps and feeds use `SITE_DOMAIN`. If a site is published at a
+different address, set that in its `sites/<domain>/site.env`, for example `STATIC_DOMAIN=www.example.com`,
+and regenerate it. This only changes the links: Caddy still serves the two static addresses above.
+
 Note that Ghost itself will be configured to have the dynamic ghost site url,
 so that it doesn't try and serve images etc from the other site.
 

@@ -9,6 +9,7 @@
 # Functions:
 #   show_help                                      Print the header comment of the running script
 #   handle_help "$@"                               Show the help and exit if -h or --help is among the arguments
+#   get_static_domain <site.env>                   Print the domain that a site's static version is published at
 #   wait_for_container <name> [timeout]            Wait for a container to be healthy
 #   wait_for_containers <timeout> <name>...        Wait for several containers to be running
 
@@ -23,6 +24,14 @@ function handle_help {
     do
       case "$arg" in -h|--help) show_help ; exit 0 ;; esac
     done
+}
+
+# This is STATIC_DOMAIN if site.env sets it, otherwise SITE_DOMAIN. The subshell keeps one site's settings from affecting the next
+function get_static_domain {
+  (
+    STATIC_DOMAIN=
+    source "$1" && echo "${STATIC_DOMAIN:-$SITE_DOMAIN}"
+  )
 }
 
 function wait_for_container {

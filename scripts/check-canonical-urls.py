@@ -58,7 +58,7 @@ def main(site_domain, site_dir):
 
 if __name__ == '__main__':
     arg_parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    arg_parser.add_argument('site_domain', help='production domain of the site')
+    arg_parser.add_argument('site_domain', help='domain that the static site is published at')
     arg_parser.add_argument('site_dir', help='directory that holds the static site')
     args = arg_parser.parse_args()
     sys.exit(main(args.site_domain, args.site_dir))

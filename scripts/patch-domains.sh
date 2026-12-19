@@ -9,7 +9,7 @@
 # in .env. When enabled, it is sourced by generate-static-sites.sh and patch_static_site
 # is called after each gssg run to catch any source-domain refs that gssg may have missed.
 #
-# This script replaces ghost.$DOMAIN (GHOST_PREFIX.$DOMAIN) with $DOMAIN (SITE_DOMAIN),
+# This script replaces ghost.$DOMAIN (GHOST_PREFIX.$DOMAIN) with STATIC_DOMAIN from site.env, or $DOMAIN (SITE_DOMAIN) if not set,
 # matching the same source→production mapping used by gssg's --productionDomain flag.
 #
 # Usage: ./scripts/patch-domains.sh [options] <site_domain>
@@ -55,13 +55,14 @@ patch_static_site() {
     set +a
     
     local local_output_dir="$STATIC_DIR/$SITE_DOMAIN"
+    local static_domain="$(get_static_domain "$env_file")"
     
     echo "Patching static site for $SITE_DOMAIN..."
 
     # Matches https:// http:// "// '// or ref= prefixes followed by the ghost source domain,
-    # and replaces with the production domain (SITE_DOMAIN), mirroring gssg --productionDomain.
+    # and replaces with the domain the static site is published at, mirroring gssg --productionDomain.
     GHOST_DOMAIN_SEARCH="${GHOST_PREFIX}${GHOST_PREFIX:+[.]}${SITE_DOMAIN//./[.]}"
-    find "$local_output_dir" -type f -exec sed -i 's#\(https://\|http://\|["'"'"']//\|ref=\)'"$GHOST_DOMAIN_SEARCH"'#\1'"$SITE_DOMAIN"'#g' "{}" +
+    find "$local_output_dir" -type f -exec sed -i 's#\(https://\|http://\|["'"'"']//\|ref=\)'"$GHOST_DOMAIN_SEARCH"'#\1'"$static_domain"'#g' "{}" +
 }
 
 # this can be run as an executable script, or sourced so the function can be used

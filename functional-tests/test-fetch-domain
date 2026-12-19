@@ -54,6 +54,9 @@ container_name="ghost_${site_name}"
 static_user="${STATIC_USER:-ubuntu}"
 
 ghost_domain="${ghost_domain_override:-${GHOST_PREFIX}${GHOST_PREFIX:+.}${site_domain}}"
+site_env_file="$root_dir/sites/$site_domain/site.env"
+static_domain="$site_domain"
+[ -f "$site_env_file" ] && static_domain="$(get_static_domain "$site_env_file")"
 fetch_url="${fetch_url_override:-http://${container_name}:2368}"
 output_dir="/tmp/test-fetch-domain-${site_domain}"
 
@@ -96,7 +99,7 @@ docker exec -u "$static_user" static-generator mkdir -p "$output_dir"
 if docker exec -u "$static_user" static-generator \
        gssg \
        --domain "https://${ghost_domain}" \
-       --productionDomain "https://${site_domain}" \
+       --productionDomain "https://${static_domain}" \
        --fetchDomain "${fetch_url}" \
        --dest "$output_dir" \
        --avoid-https \
@@ -138,7 +141,7 @@ fi
 # ── Test 5: production domain refs are present ────────────────────────────────
 echo ""
 echo "--- Test 5: production domain references present in output ---"
-prod_ref_files=$(set +o pipefail; docker exec static-generator grep -rl "https://${site_domain}" "$output_dir" 2>/dev/null | wc -l)
+prod_ref_files=$(set +o pipefail; docker exec static-generator grep -rl "https://${static_domain}" "$output_dir" 2>/dev/null | wc -l)
 if [ "$prod_ref_files" -gt 0 ]; then
     echo "PASS: found production domain in $prod_ref_files file(s)"
     pass=$((pass + 1))
@@ -150,7 +153,7 @@ fi
 # ── Test 6: pages are in the directories their canonical URLs name ─────────────
 echo ""
 echo "--- Test 6: the home page has not been replaced by another page ---"
-if docker exec static-generator /scripts/check-canonical-urls.py "$site_domain" "$output_dir"; then
+if docker exec static-generator /scripts/check-canonical-urls.py "$static_domain" "$output_dir"; then
     echo "PASS: the home page is the home page (see any warnings above for other pages)"
     pass=$((pass + 1))
 else

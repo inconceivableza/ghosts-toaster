@@ -16,6 +16,8 @@
 . "$(dirname "$0")/utils.sh"
 handle_help "$@"
 
+script_dir="$(cd "$(dirname "$0")"; pwd)"
+
 # Check if site domain is provided
 if [ -z "$1" ]; then
     show_help >&2
@@ -37,7 +39,10 @@ echo "Updating Git repository for $SITE_DOMAIN..."
 cd "$SITE_DIR" || exit 1
 
 # Don't publish a site whose home page has been replaced by another page
-if ! "$(dirname "$0")/check-canonical-urls.py" "$SITE_DOMAIN" "$SITE_DIR"; then
+site_env_file="$script_dir/../sites/$SITE_DOMAIN/site.env"
+static_domain="$SITE_DOMAIN"
+[ -f "$site_env_file" ] && static_domain="$(get_static_domain "$site_env_file")"
+if ! "$script_dir/check-canonical-urls.py" "$static_domain" "$SITE_DIR"; then
     echo "Error: not committing or pushing $SITE_DOMAIN, because its home page is wrong" >&2
     exit 1
 fi

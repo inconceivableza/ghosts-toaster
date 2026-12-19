@@ -10,6 +10,9 @@
 #
 # Settings in .env:
 #   ENABLE_POST_PATCH_DOMAINS  If set, also run patch-domains.sh on each site
+#
+# Settings in sites/<domain>/site.env:
+#   STATIC_DOMAIN  Domain that the static site is published at, used in its links (default: SITE_DOMAIN)
 
 . "$(dirname "$0")/utils.sh"
 handle_help "$@"
@@ -54,10 +57,11 @@ generate_static_site() {
     
     local site_domain="$SITE_DOMAIN"
     local site_name="$SITE_NAME"
+    local static_domain="$(get_static_domain "$env_file")"
     local local_output_dir="$STATIC_DIR/$site_domain"
     local sg_output_dir="$SG_STATIC_DIR/$site_domain"
     
-    echo "Generating static site for $site_domain..."
+    echo "Generating static site for $site_domain, to be published at $static_domain..."
     
     # Create output directory if it doesn't exist
     echo "Creating $sg_output_dir"
@@ -67,7 +71,7 @@ generate_static_site() {
     echo "Running gssg"
     GHOST_DOMAIN=${GHOST_PREFIX}${GHOST_PREFIX:+.}$SITE_DOMAIN
     GHOST_CONTAINER="ghost_${site_name}"
-    docker exec -u "${STATIC_USER:=appuser}" static-generator gssg --domain "https://$GHOST_DOMAIN" --productionDomain "https://$SITE_DOMAIN" --fetchDomain "http://${GHOST_CONTAINER}:2368" --dest "$sg_output_dir" --avoid-https --use-wpull || {
+    docker exec -u "${STATIC_USER:=appuser}" static-generator gssg --domain "https://$GHOST_DOMAIN" --productionDomain "https://$static_domain" --fetchDomain "http://${GHOST_CONTAINER}:2368" --dest "$sg_output_dir" --avoid-https --use-wpull || {
         echo "Error: generating the static site for $site_domain failed; not committing it" >&2
         failed_sites="$failed_sites $site_domain"
         return
