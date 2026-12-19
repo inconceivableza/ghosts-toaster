@@ -1,7 +1,7 @@
 #!/bin/bash
 # Fallback script to patch source domain names in a Ghost mirror directory.
 #
-# This script is normally NOT called during static site generation because gssg's
+# This script is not normally needed during static site generation because gssg's
 # replaceUrlHelper already replaces all source (ghost.$DOMAIN) references with the
 # production domain when --productionDomain is passed.
 #
@@ -11,6 +11,19 @@
 #
 # This script replaces ghost.$DOMAIN (GHOST_PREFIX.$DOMAIN) with $DOMAIN (SITE_DOMAIN),
 # matching the same source→production mapping used by gssg's --productionDomain flag.
+#
+# Usage: ./scripts/patch-domains.sh [options] <site_domain>
+#
+# Arguments:
+#   site_domain  Production domain of the site
+#
+# Options:
+#   -h, --help  Show this help and exit
+
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    . "$(dirname "$0")/utils.sh"
+    handle_help "$@"
+fi
 
 script_dir="$(cd "$(dirname "$0")"; pwd)"
 root_dir="$(cd "$(dirname "$script_dir")"; pwd)"

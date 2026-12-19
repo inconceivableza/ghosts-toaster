@@ -3,18 +3,21 @@
 # Verifies that gssg can retrieve a Ghost site using the internal Docker container
 # name and port (bypassing Caddy/SSL) while treating content as if from SOURCE_DOMAIN.
 #
-# Usage: ./test-fetch-domain [options] [site_domain]
+# Usage: ./functional-tests/test-fetch-domain [options] <site_domain>
 #
 # Arguments:
-#   site_domain          Production domain (default: from first positional arg or required)
+#   site_domain          Production domain of the site
 #
 # Options:
 #   --ghost-domain DOMAIN  Ghost/staging domain used as gssg --domain (default: derived from
 #                          GHOST_PREFIX env var + site_domain)
 #   --fetch-url URL        Internal URL gssg fetches from (default: http://ghost_<name>:2368)
-#   -h, --help             Show this help
+#   -h, --help             Show this help and exit
 
 set -euo pipefail
+
+. "$(dirname "$0")/../scripts/utils.sh"
+handle_help "$@"
 
 script_dir="$(cd "$(dirname "$0")"; pwd)"
 root_dir="$(cd "$(dirname "$script_dir")"; pwd)"
@@ -27,24 +30,23 @@ site_domain=""
 ghost_domain_override=""
 fetch_url_override=""
 
-usage() {
-    sed -n '2,/^[^#]/{ /^#/{ s/^# \{0,1\}//; p }; /^[^#]/q }' "$0"
-    exit "${1:-0}"
+usage_error() {
+    echo "Error: $1" >&2
+    show_help >&2
+    exit 1
 }
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --ghost-domain) ghost_domain_override="$2"; shift 2 ;;
         --fetch-url)    fetch_url_override="$2";    shift 2 ;;
-        -h|--help)      usage 0 ;;
-        --*)            echo "Unknown option: $1" >&2; usage 1 ;;
+        --*)            usage_error "unknown option: $1" ;;
         *)              site_domain="$1"; shift ;;
     esac
 done
 
 if [[ -z "$site_domain" ]]; then
-    echo "Error: site_domain is required." >&2
-    usage 1
+    usage_error "site_domain is required."
 fi
 
 site_name=$(echo "$site_domain" | sed 's/\..*//')

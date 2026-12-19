@@ -1,8 +1,22 @@
 #!/usr/bin/env bash
+# List the links to each domain of a site that are found in the mirrors of its ghost. and toast. domains.
+#
+# The mirrors are read from functional-tests/website-mirrors/, where the links found are also written.
+#
+# Usage: ./functional-tests/check-mirror-links [options] <site_domain>
+#
+# Arguments:
+#   site_domain  Domain of the site, without the ghost. or toast. prefix
+#
+# Options:
+#   -h, --help  Show this help and exit
+
+. "$(dirname "$0")/../scripts/utils.sh"
+handle_help "$@"
 
 script_dir="$(cd "$(dirname "$0")" ; pwd)"
 site_domain="$1"
-[ "$site_domain" == "" ] && { echo usage $0 site_domain >&2 ; exit 1 ; }
+[ "$site_domain" == "" ] && { show_help >&2 ; exit 1 ; }
 
 ghost_domain=ghost.$site_domain
 toast_domain=toast.$site_domain

@@ -1,10 +1,25 @@
 #!/bin/bash
-# Script to create a new Ghost site with automatic configuration
+# Create a new Ghost site, or show the setup instructions again for an existing one.
+#
+# Run it from the project root.
+#
+# Usage: ./scripts/create-site.sh [options] <site_name> <domain_name>
+#
+# Arguments:
+#   site_name    Short name for the site, used for its container and database
+#   domain_name  Production domain of the site
+#
+# Options:
+#   -h, --help  Show this help and exit
+#
+# Example: ./scripts/create-site.sh myblog myblog.com
+
+. "$(dirname "$0")/utils.sh"
+handle_help "$@"
 
 # Check for required arguments
 if [ $# -lt 2 ]; then
-    echo "Usage: $0 <site_name> <domain_name>"
-    echo "Example: $0 myblog myblog.com"
+    show_help >&2
     exit 1
 fi
 

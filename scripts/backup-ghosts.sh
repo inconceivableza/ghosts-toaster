@@ -1,5 +1,15 @@
 #!/bin/bash
-# Script to back up all Ghost sites and databases
+# Back up the databases and content of all Ghost sites, to backups/<date>/.
+#
+# Run it from the project root.
+#
+# Usage: ./scripts/backup-ghosts.sh [options]
+#
+# Options:
+#   -h, --help  Show this help and exit
+
+. "$(dirname "$0")/utils.sh"
+handle_help "$@"
 
 # Set backup directory with current date
 BACKUP_DIR="backups/$(date +%Y-%m-%d)"

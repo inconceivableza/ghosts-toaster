@@ -7,6 +7,14 @@
 #
 # The slow apk/pip/wpull layers are Docker-cached; only the npm install step
 # re-runs when source files change, so subsequent rebuilds are fast.
+#
+# Usage: ./scripts/rebuild-static-generator-local.sh [options]
+#
+# Options:
+#   -h, --help  Show this help and exit
+
+. "$(dirname "$0")/utils.sh"
+handle_help "$@"
 
 set -e
 

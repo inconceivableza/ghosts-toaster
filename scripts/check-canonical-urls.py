@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Check that each page of a static site is in the directory its canonical URL names.
 
-Usage: check-canonical-urls.py <site_domain> <site_dir>
-
 Ghost gives every page its own canonical URL, so a mismatch suggests that another page was saved over it.
 The exit status is 1 if the home page is wrong. Other mismatches only give a warning, because Ghost lets an author
 set a different canonical URL on a post or page."""
 
+import argparse
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
@@ -58,6 +57,8 @@ def main(site_domain, site_dir):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 3:
-        sys.exit(__doc__)
-    sys.exit(main(*sys.argv[1:]))
+    arg_parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    arg_parser.add_argument('site_domain', help='production domain of the site')
+    arg_parser.add_argument('site_dir', help='directory that holds the static site')
+    args = arg_parser.parse_args()
+    sys.exit(main(args.site_domain, args.site_dir))

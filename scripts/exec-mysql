@@ -1,4 +1,19 @@
 #!/bin/bash
+# Run the mysql client as root in the mysql container.
+#
+# Usage: ./scripts/exec-mysql [--help] [mysql arguments...]
+#
+# Arguments:
+#   mysql arguments  Passed on to mysql, including -h, which means --host there
+#
+# Options:
+#   --help  Show this help and exit (use -? for the help of mysql itself)
+#
+# Example: ./scripts/exec-mysql -e "SHOW DATABASES;"
+
+. "$(dirname "$0")/utils.sh"
+[ "${1:-}" == "--help" ] && { show_help ; exit 0 ; }
+
 scripts_dir="$(cd "`dirname "$0"`" ; pwd)"
 . $scripts_dir/../.env
 . $scripts_dir/../.secrets

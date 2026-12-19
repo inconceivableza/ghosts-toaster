@@ -1,9 +1,24 @@
 #!/bin/bash
-# Script to update a Git repository for a static site
+# Commit and push the changes to a static site, creating its Git repository if needed.
+#
+# This runs inside the static-generator container. It stops if the site's home page is wrong (see check-canonical-urls.py).
+#
+# Usage: /scripts/update-git-repository.sh [options] <site_domain>
+#
+# Arguments:
+#   site_domain  Production domain of the site, which names its directory in /static
+#
+# Options:
+#   -h, --help  Show this help and exit
+#
+# Example: docker compose exec -u <static_user> static-generator /scripts/update-git-repository.sh myblog.com
+
+. "$(dirname "$0")/utils.sh"
+handle_help "$@"
 
 # Check if site domain is provided
 if [ -z "$1" ]; then
-    echo "Usage: $0 <site_domain>"
+    show_help >&2
     exit 1
 fi
 

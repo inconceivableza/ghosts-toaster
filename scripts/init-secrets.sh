@@ -1,7 +1,16 @@
 #!/bin/bash
-# Ensures .secrets contains all required credentials.
-# For each key: keeps existing value in .secrets, transfers from .env if present, otherwise generates a new one.
+# Ensure that .secrets contains all required credentials.
+#
+# For each key: keeps the existing value in .secrets, transfers it from .env if present, otherwise generates a new one.
 # Safe to run multiple times - will not overwrite existing values.
+#
+# Usage: ./scripts/init-secrets.sh [options]
+#
+# Options:
+#   -h, --help  Show this help and exit
+
+. "$(dirname "$0")/utils.sh"
+handle_help "$@"
 
 SECRETS_FILE="$(dirname "$0")/../.secrets"
 ENV_FILE="$(dirname "$0")/../.env"

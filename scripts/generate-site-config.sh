@@ -1,5 +1,16 @@
 #!/bin/bash
-# Script to generate site-specific Docker Compose files from site.env files
+# Generate the Docker Compose and Caddy configuration of every site from its sites/<domain>/site.env.
+#
+# This also creates missing secrets and databases, and updates the site lists in .env and include-sites.yml.
+# Run it from the project root.
+#
+# Usage: ./scripts/generate-site-config.sh [options]
+#
+# Options:
+#   -h, --help  Show this help and exit
+
+. "$(dirname "$0")/utils.sh"
+handle_help "$@"
 
 SITES_DIR="./sites"
 DOCKER_TEMPLATE_FILE="./site-template.yml"

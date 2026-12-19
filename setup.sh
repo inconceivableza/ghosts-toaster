@@ -1,7 +1,15 @@
 #!/bin/bash
-# Main setup script for ghosts-toaster hosting platform
+# Set up the ghosts-toaster hosting platform: create its directories and secrets, and start its containers.
+#
+# The first run creates .env from ghosts-toaster.env.example, and stops so that you can fill it in.
+#
+# Usage: ./setup.sh [options]
+#
+# Options:
+#   -h, --help  Show this help and exit
 
 . "`dirname "$0"`"/scripts/utils.sh
+handle_help "$@"
 
 cd "`dirname "$0"`"
 

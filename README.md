@@ -188,6 +188,14 @@ To automate backups, set up a cron job:
 0 2 * * * /path/to/your/project/scripts/backup-ghosts.sh
 ```
 
+## Script Help
+
+Every script describes itself and its parameters, without doing anything else, when run with `--help`:
+```bash
+./setup.sh --help
+./scripts/create-site.sh --help
+```
+
 ## Functional Tests
 
 The `functional-tests/` directory contains end-to-end tests that run against the live Docker stack.

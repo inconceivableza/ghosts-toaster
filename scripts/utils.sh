@@ -1,4 +1,29 @@
 #!/bin/bash
+# Shared functions for the other scripts. This is meant to be sourced, and does nothing when run.
+#
+# Usage: . ./scripts/utils.sh
+#
+# Options:
+#   -h, --help  Show this help and exit
+#
+# Functions:
+#   show_help                                      Print the header comment of the running script
+#   handle_help "$@"                               Show the help and exit if -h or --help is among the arguments
+#   wait_for_container <name> [timeout]            Wait for a container to be healthy
+#   wait_for_containers <timeout> <name>...        Wait for several containers to be running
+
+# Every script's help is its own header comment: everything from the line after #! to the first line that isn't a comment
+function show_help {
+  awk 'NR == 1 && /^#!/ { next } !/^#/ { exit } { sub(/^# ?/, ""); print }' "$0"
+}
+
+function handle_help {
+  local arg
+  for arg in "$@"
+    do
+      case "$arg" in -h|--help) show_help ; exit 0 ;; esac
+    done
+}
 
 function wait_for_container {
   container_name=$1
@@ -79,3 +104,6 @@ function wait_for_containers {
   echo "complete"
 }
 
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  handle_help "$@"
+fi

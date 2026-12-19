@@ -1,5 +1,16 @@
 #!/bin/bash
-# Script to generate static versions of Ghost sites
+# Generate the static version of every Ghost site, then commit and push the changes.
+#
+# Usage: ./scripts/generate-static-sites.sh [options]
+#
+# Options:
+#   -h, --help  Show this help and exit
+#
+# Settings in .env:
+#   ENABLE_POST_PATCH_DOMAINS  If set, also run patch-domains.sh on each site
+
+. "$(dirname "$0")/utils.sh"
+handle_help "$@"
 
 script_dir="$(cd "$(dirname "$0")"; pwd)"
 root_dir="$(cd "$(dirname "$script_dir")"; pwd)"
