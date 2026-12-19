@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# Save exact copies of sites, to compare before and after a change to the generator.
+# Files are saved as served: links are not rewritten and names are not adjusted.
+#
+# Usage: ./functional-tests/mirror-for-comparison [options] <label> <ghost_domain>,<static_domain>...
+#
+# Arguments:
+#   label                         Name of the directory to create in website-mirrors/
+#   ghost_domain,static_domain    The two domains of a site; several sites can be given
+#
+# Options:
+#   -h, --help                    Show this help and exit
+#
+# Environment:
+#   MIRROR_SCHEME                 Protocol to use (default: https)
+#
+# Output, in website-mirrors/<label>/ (which must not exist yet):
+#   <domain>/                     The files
+#   <domain>.status.txt           The HTTP status of each URL requested
+#   <domain>.sha256.txt           A checksum of each file
+#   <domain>.log                  wget's log, with the response headers
+#
+# Both domains of a pair are asked for every page in either one's sitemaps, so pages missing from one show up as 404s.
+#
+# Example: ./functional-tests/mirror-for-comparison before ghost.example.com,example.com
+
+. "$(dirname "$0")/../scripts/utils.sh"
+handle_help "$@"
+
+set -uo pipefail
+
+[ $# -ge 2 ] || { show_help >&2; exit 1; }
+command -v wget >/dev/null || { echo "Error: wget is required" >&2; exit 1; }
+
+label="$1"; shift
+scheme="${MIRROR_SCHEME:-https}"
+mirrors_dir="$(cd "$(dirname "$0")/.." && pwd)/website-mirrors"
+target_dir="$mirrors_dir/$label"
+[ -e "$target_dir" ] && { echo "Error: $target_dir already exists; choose another label" >&2; exit 1; }
+mkdir -p "$target_dir" || exit 1
+[ -e "$mirrors_dir/.gitignore" ] || echo '*' > "$mirrors_dir/.gitignore"
+
+# Print the path of everything listed in a domain's sitemaps, or fail if the domain can't be reached
+sitemap_paths() {
+    local domain="$1" status=0 name
+    wget -q -T 30 -t 3 -O /dev/null "$scheme://$domain/" || status=$?
+    # 8 means that the server answered with an error
+    [ "$status" -eq 0 ] || [ "$status" -eq 8 ] || return 1
+    for name in sitemap sitemap-pages sitemap-posts sitemap-tags sitemap-authors; do
+        echo "/$name.xml"
+        wget -q -T 30 -t 3 -O - "$scheme://$domain/$name.xml"
+    done | grep -oE '^/sitemap.*|<(image:)?loc>[^<]+' | sed -E 's#^<(image:)?loc>##; s#^https?://[^/]+##; s#&amp;#\&#g; s#^$#/#'
+    return 0
+}
+
+mirror_domain() {
+    local domain="$1" paths_file="$2" status=0
+    sed "s#^#$scheme://$domain#" "$paths_file" > "$target_dir/$domain.urls.txt"
+    # --trust-server-names saves a page linked without its trailing slash in its own directory, as the site redirects it
+    # --content-on-error keeps the 404 page; the excluded directories are Ghost's admin, API and member functions
+    wget --recursive --level=inf --page-requisites --execute robots=off --content-on-error --server-response \
+        --trust-server-names \
+        --exclude-directories=/ghost,/members,/.ghost,/webmentions --timeout=30 --tries=3 --wait=0.1 \
+        --directory-prefix="$target_dir" --output-file="$target_dir/$domain.log" \
+        --input-file="$target_dir/$domain.urls.txt" || status=$?
+    rm -f "$target_dir/$domain.urls.txt"
+
+    awk '/^--[0-9-]+ [0-9:]+--  /{url=$3} /^  HTTP\/[0-9.]+ [0-9]/{print $2, url}' "$target_dir/$domain.log" \
+        | sort -u > "$target_dir/$domain.status.txt"
+    (
+        cd "$target_dir/$domain" 2>/dev/null || exit 1
+        if command -v sha256sum >/dev/null; then hash=(sha256sum); else hash=(shasum -a 256); fi
+        find . -type f -exec "${hash[@]}" {} + | LC_ALL=C sort -k 2
+    ) > "$target_dir/$domain.sha256.txt"
+
+    local files errors
+    files=$(grep -c '' "$target_dir/$domain.sha256.txt")
+    errors=$(grep -cE '^[45]' "$target_dir/$domain.status.txt")
+    if { [ "$status" -ne 0 ] && [ "$status" -ne 8 ]; } || [ "$files" -eq 0 ]; then
+        echo "INCOMPLETE: $domain: $files file(s), wget exit status $status; see $target_dir/$domain.log"
+        return 1
+    fi
+    echo "Saved: $domain: $files file(s), $errors URL(s) with an HTTP error"
+}
+
+mirror_pair() {
+    local ghost_domain="${1%%,*}" static_domain="${1##*,}" domain failed=0
+    local paths_file="$target_dir/.paths-$ghost_domain"
+    # Besides the sitemaps: files that nothing links to, and a page that doesn't exist
+    printf '%s\n' / /robots.txt /sitemap.xsl /rss/ /404 /404.html /no-such-page-for-comparison/ > "$paths_file.all"
+    for domain in "$ghost_domain" "$static_domain"; do
+        sitemap_paths "$domain" >> "$paths_file.all" || { echo "INCOMPLETE: cannot reach $domain"; failed=1; }
+    done
+    sort -u "$paths_file.all" > "$paths_file"
+    if [ "$failed" -eq 0 ]; then
+        mirror_domain "$ghost_domain" "$paths_file" & local ghost_pid=$!
+        mirror_domain "$static_domain" "$paths_file" || failed=1
+        wait "$ghost_pid" || failed=1
+    fi
+    rm -f "$paths_file" "$paths_file.all"
+    return "$failed"
+}
+
+for pair in "$@"; do
+    case "$pair" in ?*,?*) ;; *) echo "Error: expected <ghost_domain>,<static_domain>, not $pair" >&2; exit 1 ;; esac
+done
+
+echo "Mirroring to $target_dir"
+pids=()
+for pair in "$@"; do mirror_pair "$pair" & pids+=($!); done
+result=0
+for pid in "${pids[@]}"; do wait "$pid" || result=1; done
+[ "$result" -eq 0 ] && echo "All mirrors are complete" || echo "Some mirrors are INCOMPLETE" >&2
+exit "$result"
