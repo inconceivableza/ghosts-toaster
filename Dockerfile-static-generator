@@ -3,7 +3,8 @@ FROM alpine:latest
 RUN apk add --no-cache git nodejs npm ca-certificates wget openssh-client su-exec
 RUN apk add --no-cache bash python3 py3-pip py3-pkgconfig python3-dev gcc musl-dev linux-headers pkgconfig libxml2-dev libxslt-dev
 RUN pip install --root-user-action=ignore --break-system-packages --no-binary lxml git+https://github.com/ArchiveTeam/ludios_wpull@5.0.3
-RUN npm install -g github:inconceivableza/ghosts-toaster-site-generator
+# npm 12 refuses git packages by default; "root" allows only the one named here, not git dependencies of it
+RUN npm install -g --allow-git=root github:inconceivableza/ghosts-toaster-site-generator
 
 COPY scripts/static-generator-entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
